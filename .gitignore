@@ -1,0 +1,41 @@
+# ---- LaTeX build files ----
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.synctex(busy)
+*.bbl
+*.blg
+*.nav
+*.snm
+*.vrb
+
+# ---- Python caches ----
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# ---- Simulator temp / backups ----
+*.workspace
+Project Backups/
+*.pdsbak
+*.bak
+*.tmp
+*.raw
+*.op.raw
+
+# ---- Editors ----
+.vscode/
+.idea/
+*.swp
+*~
+
+# ---- OS junk ----
+Thumbs.db
+desktop.ini
+.DS_Store
