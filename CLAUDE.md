@@ -42,7 +42,8 @@ Needs Python 3 + numpy + matplotlib, and MiKTeX with circuitikz.
 ## Verification status
 - Rev B digital: `netlist/alii_sim.py` (zero-delay, gate-level) — ALL PASS.
 - Rev A: Falstad 228/228 checks, Proteus models in `rev_a_simulations/`.
-- **Open:** Rev B not yet in Proteus / SPICE; breadboard not built. See `docs/plan.md`.
+- Rev B analog filter, flash ADC and 555 clocks: LTspice verified (`simulations/ltspice/`).
+- **Open:** Rev B digital not yet in Proteus (Step 3, tooling in `rev_b_simulations/`); breadboard not built. See `docs/plan.md`.
 
 ## Folders
 - `netlist/` generator + sim scripts · `figures/` plots + oscilloscope captures · `rev_a_simulations/` older verified models.
