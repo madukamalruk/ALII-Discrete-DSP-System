@@ -93,6 +93,7 @@ with $\omega_1 = 1/R_{202}C_{201}$ ($f_1=15.9$\,Hz) and, for equal parts, $\omeg
 V_{on}=1.01\,V_{TH},\qquad V_{off}=1.01\,V_{TH}-5\,\text{V}\cdot\tfrac{10\,\text{k}}{1\,\text{M}},\\
 \Delta V = V_{on}-V_{off} = 49.5\ \text{mV}.
 \end{gather}
+LTspice gives 48.9\,mV, because the 3.3\,k$\Omega$ pull-up slightly lowers the high output level that feeds back.
 In Fig.~\ref{fig:adc}c a light sitting on VTH4 with 15\,mV noise produces 1435 level changes in 20\,s without hysteresis and 14 with it. This matters because every change restarts the stability timer.
 
 \paragraph{Encoder.} With $C_k = 1$ when V\_FILT $> V_{TH,k}$ (thermometer code), the binary level is
@@ -170,6 +171,7 @@ The decimal point of Display 1 is driven by WAIT = $\overline{\text{EN}}$ throug
 Check & Rev & Result\\\midrule
 Gate-level netlist sim (\texttt{netlist/alii\_sim.py}) & B & ERC clean (no floating or double-driven nets). Encoder 8/8 levels; both decoders 8/8 digits; hold: transient rejected, change accepted after 4097 ticks, bypass; CIC = reference model on 40/40 blocks; reset gives $S=8$.\\
 Python models (Figs.~\ref{fig:bode}--\ref{fig:stab}) & B & Filter, ADC, averager comparison, hold waveforms.\\
+LTspice (filter, ADC, clocks) & B & Rev B: LTspice XVII verified ($-70.25$\,dB @ 50\,Hz, $-88.00$\,dB @ 100\,Hz, 48.9\,mV hysteresis, 7.02\,ms and 72.2\,ms periods with 100$\times$ fast-demo).\\
 Falstad (\texttt{rev\_a\_simulations}) & A & Full circuit; 228/228 automated moving-average checks passed (11 input cases).\\
 Proteus (\texttt{rev\_a\_simulations}) & A & Display-1/stability and 256-sample average simulated with real IC models.\\
 Oscilloscope + FFT & -- & Mains reference 50.04--50.15\,Hz, $\approx$4.8\,V$_{pp}$; FFT peak at 50\,Hz (Fig.~\ref{fig:scope}).\\
@@ -219,7 +221,7 @@ Each segment drives a 5161AS common-cathode display through 330\,$\Omega$ ($\app
 % =====================================================================
 \section{Verification}
 
-Table~\ref{tab:ver} lists what was checked and with which revision. The digital netlist that generates the schematic is the same file that is simulated, so the drawn wiring is the simulated wiring. The Rev A Proteus and Falstad models confirmed the architecture with real IC models. Rev B changes the timing chain, the rounding and the reset, so the Rev B circuit is re-entered in Proteus for the video, using the fast-demo switches.
+Table~\ref{tab:ver} lists what was checked and with which revision. The digital netlist that generates the schematic is the same file that is simulated, so the drawn wiring is the simulated wiring. The Rev A Proteus and Falstad models confirmed the architecture with real IC models. The Rev B analog filter, flash ADC and both 555 clocks were simulated in LTspice XVII and match the design values. Rev B changes the timing chain, the rounding and the reset, so the Rev B circuit is re-entered in Proteus for the video, using the fast-demo switches.
 
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{figures/oscilloscope/scope_grid.png}
@@ -236,5 +238,5 @@ The lux scale depends on the individual LDR; R201 and the two pots must be calib
 
 ALII meets all four features with discrete logic only. Its distinctive parts are a measured, $-70$\,dB anti-aliasing filter, a log-spaced ADC whose hysteresis makes the stability hold usable, a race-free hold circuit, and a cascaded CIC average that is exactly a 256-sample moving average with unbiased rounding, compared quantitatively against the obvious alternatives.
 
-\vspace{1mm}\noindent\small\textbf{Files.} \texttt{ALII\_Master\_Schematic.pdf} (pin-level schematic), \texttt{generate\_dsp\_plots.py} (Figs.~\ref{fig:bode}, \ref{fig:adc}, \ref{fig:avg}, \ref{fig:stab}), \texttt{netlist/} (netlist, simulator, schematic generator), \texttt{rev\_a\_simulations/} (Falstad, Proteus).
+\vspace{1mm}\noindent\small\textbf{Files.} \texttt{ALII\_Master\_Schematic.pdf} (pin-level schematic), \texttt{generate\_dsp\_plots.py} (Figs.~\ref{fig:bode}, \ref{fig:adc}, \ref{fig:avg}, \ref{fig:stab}), \texttt{netlist/} (netlist, simulator, schematic generator), \texttt{simulations/ltspice/} (Rev B LTspice decks), \texttt{rev\_a\_simulations/} (Falstad, Proteus).
 \end{document}

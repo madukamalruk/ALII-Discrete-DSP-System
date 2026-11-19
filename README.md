@@ -37,7 +37,7 @@ flowchart LR
 
 ### The five stages (Rev B)
 1. **Sensor and 3rd-order anti-aliasing filter.** GL5528 with R201 = 1 kΩ (sets the lux range). RC pre-filter 10 k/1 µF, **buffered by the spare LM358 half** so the stages do not load each other. Unity-gain Sallen-Key 10 k/10 µF (Q = 0.5, no overshoot).
-2. **Logarithmic flash ADC.** E24 ladder (3.9k, 2.2k, 1.5k, 820, 560, 330, 220, 560 Ω) gives thresholds of 0.28, 0.39, 0.55, 0.83, 1.23, 1.98 and 3.07 V. All of them are below the 3.5 V LM358 ceiling, so all 8 levels are reachable; a linear ladder could never show 6 or 7. Each comparator has 10 k/1 M positive feedback (ΔV = 49.5 mV). A gate thermometer-to-binary encoder produces X2..X0.
+2. **Logarithmic flash ADC.** E24 ladder (3.9k, 2.2k, 1.5k, 820, 560, 330, 220, 560 Ω) gives thresholds of 0.28, 0.39, 0.55, 0.83, 1.23, 1.98 and 3.07 V. All of them are below the 3.5 V LM358 ceiling, so all 8 levels are reachable; a linear ladder could never show 6 or 7. Each comparator has 10 k/1 M positive feedback (ΔV ≈ 49 mV; LTspice 48.9 mV). A gate thermometer-to-binary encoder produces X2..X0.
 3. **Feature 3, stability hold.** The sample register and previous register feed an XOR/OR change detector that clears a 12-bit counter (3× 74LS161). At count 4095 (DONE) the counter stops, and the display register loads on the **falling** clock edge (race-free). The DP LED is lit while waiting. A switch and Q1 bypass the hold.
 4. **Feature 4, cascaded CIC average.** A 16-sample block accumulator, preloaded with +8 for rounding, feeds a 3 × 16-stage 74HC595 delay line. A two's-complement comb gives `S += X_new − X_old`, and the running sum is preset to 8. Display 2 = ⌊S/16⌋. The AVG RESET button clears only this stage.
 5. **Decoders and displays.** Two gate-level 0 to 7 seven-segment decoders (7 gate ICs each, no 7448/4511) drive 5161AS common-cathode displays through 330 Ω.
@@ -112,13 +112,14 @@ The IIR filter's real advantage is size. It does not average over a defined wind
 |---|---|---|---|
 | Complete digital netlist (57 ICs) | `netlist/alii_sim.py` (gate-level, zero-delay) | **B** | ERC clean. Encoder 8/8 levels; both decoders 8/8 digits; hold rejects transients and accepts a change after 4097 ticks; bypass works; CIC equals the reference model on 40/40 blocks; AVG RESET gives S = 8 |
 | Filter, ADC, averager, hold | `generate_dsp_plots.py` (Python models) | **B** | Figs. 1 to 4 |
+| Analog filter, flash ADC, 555 clocks | LTspice XVII (`simulations/ltspice`) | **B** | Rev B: LTspice XVII verified (−70.25 dB @ 50 Hz, −88.00 dB @ 100 Hz, 48.9 mV hysteresis, 7.02 ms and 72.2 ms periods with 100x fast-demo) |
 | Whole circuit, 8-sample moving average | Falstad (`rev_a_simulations/falstad`) | A | 228/228 automated checks passed |
 | Display 1 + stability; 256-sample average | Proteus (`rev_a_simulations/proteus`) | A | Simulated with real IC models |
 | 50 Hz interference reference | Lab oscilloscope + FFT | n/a | 50.04 to 50.15 Hz, about 4.8 Vpp (`figures/oscilloscope`) |
 | Breadboard build | n/a | B | **Pending.** Follow `Breadboard_Wiring_and_Viva_Guide.md` |
 
 > The schematic is drawn **from the same netlist file that is simulated**, so the drawn wiring is the simulated wiring.
-> Rev B has not yet been re-entered in Proteus or simulated in SPICE. Do that before recording the demo video.
+> Rev B analog front end and clocks are verified in LTspice. The Rev B digital logic has not yet been re-entered in Proteus. Do that before recording the demo video.
 
 ![Fig. 1](figures/fig1_filter_bode.png)
 
