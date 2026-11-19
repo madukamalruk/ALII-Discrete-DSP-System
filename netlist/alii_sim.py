@@ -16,24 +16,27 @@ def out_pins(part):
             '74LS273': [2, 5, 6, 9, 12, 15, 16, 19], '74HC595': [1, 2, 3, 4, 5, 6, 7, 9, 15], 'NE555': [3],
             'LM358': [1, 7], 'LM339': [1, 2, 13, 14], '5161AS': []}[part]
 
-drivers, loads = collections.defaultdict(list), collections.defaultdict(list)
-for ref, part, sh, t, nets in INST:
-    outs = out_pins(part)
-    for p, n in nets.items():
-        if n in ('NC', '+5V', 'GND'): continue
-        n = N(n.rstrip('*'))
-        (drivers if p in outs else loads)[n].append(f'{ref}.{p}')
-ANALOG_OR_EXT = {'V_FILT', 'V_RC', 'V_BUF', 'N_Y', 'TH_S', 'TH_A', 'DIS_S', 'DIS_A', 'CV_S', 'CV_A', 'POR_S', 'POR_A', 'BYP_n'} | {f'IP{i}' for i in range(1, 8)} | {f'VTH{i}' for i in range(1, 8)}
-problems = []
-for n in sorted(set(drivers) | set(loads)):
-    if len(drivers[n]) > 1: problems.append(f'MULTI-DRIVER {n}: {drivers[n]}')
-    if not drivers[n] and n not in ANALOG_OR_EXT: problems.append(f'NO DRIVER {n}: loads {loads[n]}')
-    if not loads[n] and not n.startswith(('D1_', 'D2_')) and n not in ('WAIT',) and n not in ANALOG_OR_EXT:
-        problems.append(f'NO LOAD {n}: driven by {drivers[n]}')
-# P1..P7 clash check: comparator + input nodes are named P1..P7, CIC adder outputs P0..P6 -> must not clash
-clash = [n for n in ('P1', 'P2', 'P3', 'P4', 'P5', 'P6') if drivers[n] and any(l.startswith(('U2.', 'U3.')) for l in loads[n] + drivers[n])]
-if clash: problems.append(f'NAME CLASH comparator input nodes vs CIC sum bits: {clash}')
-print('ERC:', 'clean' if not problems else '\n  ' + '\n  '.join(problems))
+def erc():
+    """Return a list of ERC problems (empty list = clean)."""
+    drivers, loads = collections.defaultdict(list), collections.defaultdict(list)
+    for ref, part, sh, t, nets in INST:
+        outs = out_pins(part)
+        for p, n in nets.items():
+            if n in ('NC', '+5V', 'GND'): continue
+            n = N(n.rstrip('*'))
+            (drivers if p in outs else loads)[n].append(f'{ref}.{p}')
+    ANALOG_OR_EXT = {'V_FILT', 'V_RC', 'V_BUF', 'N_Y', 'TH_S', 'TH_A', 'DIS_S', 'DIS_A', 'CV_S', 'CV_A', 'POR_S', 'POR_A', 'BYP_n'} | {f'IP{i}' for i in range(1, 8)} | {f'VTH{i}' for i in range(1, 8)}
+    problems = []
+    for n in sorted(set(drivers) | set(loads)):
+        if len(drivers[n]) > 1: problems.append(f'MULTI-DRIVER {n}: {drivers[n]}')
+        if not drivers[n] and n not in ANALOG_OR_EXT: problems.append(f'NO DRIVER {n}: loads {loads[n]}')
+        if not loads[n] and not n.startswith(('D1_', 'D2_')) and n not in ('WAIT',) and n not in ANALOG_OR_EXT:
+            problems.append(f'NO LOAD {n}: driven by {drivers[n]}')
+    # P1..P7 clash check: comparator + input nodes are named P1..P7, CIC adder outputs P0..P6 -> must not clash
+    clash = [n for n in ('P1', 'P2', 'P3', 'P4', 'P5', 'P6') if drivers[n] and any(l.startswith(('U2.', 'U3.')) for l in loads[n] + drivers[n])]
+    if clash: problems.append(f'NAME CLASH comparator input nodes vs CIC sum bits: {clash}')
+    return problems
+
 
 # ---------------------------------------------------------------- simulator
 class Sim:
@@ -134,34 +137,9 @@ def check(cond, msg):
     global fails
     if not cond: fails += 1; print('  FAIL', msg)
 
-# ---- encoder
-s = Sim(); s.drive(POR_S=0, POR_A=0, BYP_n=1, CLK_S=0, CLK_555A=0); s.drive(POR_S=1, POR_A=1)
-for k in range(8):
-    s.level(k); check(s.word('C4', 'X1', 'X0') == k, f'encoder level {k}')
-print('encoder: done')
-
-# ---- stability (Feature 3)
+# ---- stimulus helpers (shared with gen_vectors.py)
 def tick_s(s, n=1):
     for _ in range(n): s.drive(CLK_S=1); s.drive(CLK_S=0)
-s = Sim(); s.drive(POR_S=0, POR_A=1, BYP_n=1, CLK_S=0, CLK_555A=0); s.level(0); s.drive(POR_S=1)
-s.level(3); tick_s(s, 4100)
-check(shown(s, 'D1') == 3 and s.g('WAIT') == 0, f'stab: settles to 3 (shows {shown(s,"D1")}, WAIT={s.g("WAIT")})')
-s.level(6); tick_s(s, 300)
-check(shown(s, 'D1') == 3 and s.g('WAIT') == 1, 'stab: transient to 6 for 300 ticks must be ignored, DP on')
-s.level(3); tick_s(s, 4100)
-check(shown(s, 'D1') == 3 and s.g('WAIT') == 0, 'stab: back to 3, DP off')
-s.level(5); tick_s(s, 4000)
-check(shown(s, 'D1') == 3, 'stab: 5 not yet accepted after 4000 ticks')
-tick_s(s, 120)
-check(shown(s, 'D1') == 5, f'stab: 5 accepted after ~4097 ticks (shows {shown(s,"D1")})')
-s.drive(BYP_n=0)  # stability OFF
-s.level(1); tick_s(s, 2)
-check(shown(s, 'D1') == 1 and s.g('WAIT') == 0, 'stab: bypass follows input within 2 ticks')
-for k in range(8):
-    s.level(k); tick_s(s, 2); check(shown(s, 'D1') == k, f'display-1 decoder digit {k}')
-print('stability: done, secondary edges =', s.secondary)
-
-# ---- averaging (Feature 4)
 def ref_model(samples):
     """16-sample blocks (+8 except the very first block after reset, because 74LS273 clears to 0),
     sliding sum of last 16 blocks with +8 preload, floor /16."""
@@ -169,26 +147,62 @@ def ref_model(samples):
     return [(8 + sum(blocks[max(0, j - 15):j + 1])) // 16 for j in range(len(blocks))]
 def half(s):  # 8 prescaler ticks = one CLK_A edge
     for _ in range(8): s.drive(CLK_555A=1); s.drive(CLK_555A=0)
-s = Sim(); s.drive(POR_S=1, POR_A=0, BYP_n=1, CLK_S=0, CLK_555A=0); s.level(0); s.drive(POR_A=1)
-random.seed(7); samples, got = [], []
-lvl = 2.0
-for blk in range(40):
-    if blk == 18: lvl = 6.0
-    xs = [min(7, max(0, round(lvl + random.gauss(0, 1.3)))) for _ in range(16)]
-    for k in range(16):
-        if k < 15: s.level(xs[k])
-        half(s)                       # CLK_A rising: accumulate (k<15) or dump (k==15)
-        if k == 14: s.level(xs[15])   # 16th sample is taken by DCLK at the next CLK_A falling edge
-        half(s)
-    samples += xs
-    got.append(shown(s, 'D2'))
-exp = ref_model(samples)
-print('avg exp ', exp); print('avg got ', got)
-check(got == exp, 'Feature 4 output must equal the reference CIC model at every block')
-s.drive(POR_A=0); s.drive(POR_A=1)
-check(shown(s, 'D2') == 0 and s.word('S6', 'S5', 'S4', 'S3', 'S2', 'S1', 'S0') == 8, 'AVG RESET -> display 0, running sum preset to 8')
-for k in range(8):   # display-2 decoder: force S6..S4 through the register state
-    s.st['U42'] = [k & 1, (k >> 1) & 1]; s.st['U43'] = [(k >> 2) & 1, 0]; s.settle()
-    check(shown(s, 'D2') == k, f'display-2 decoder digit {k}')
-print('averaging: done, secondary edges =', s.secondary)
-print('RESULT:', 'ALL PASS' if fails == 0 else f'{fails} FAIL(S)')
+
+def main():
+    """Run ERC + all functional checks; print RESULT line. Returns number of failures."""
+    problems = erc()
+    print('ERC:', 'clean' if not problems else '\n  ' + '\n  '.join(problems))
+    # ---- encoder
+    s = Sim(); s.drive(POR_S=0, POR_A=0, BYP_n=1, CLK_S=0, CLK_555A=0); s.drive(POR_S=1, POR_A=1)
+    for k in range(8):
+        s.level(k); check(s.word('C4', 'X1', 'X0') == k, f'encoder level {k}')
+    print('encoder: done')
+
+    # ---- stability (Feature 3)
+    s = Sim(); s.drive(POR_S=0, POR_A=1, BYP_n=1, CLK_S=0, CLK_555A=0); s.level(0); s.drive(POR_S=1)
+    s.level(3); tick_s(s, 4100)
+    check(shown(s, 'D1') == 3 and s.g('WAIT') == 0, f'stab: settles to 3 (shows {shown(s,"D1")}, WAIT={s.g("WAIT")})')
+    s.level(6); tick_s(s, 300)
+    check(shown(s, 'D1') == 3 and s.g('WAIT') == 1, 'stab: transient to 6 for 300 ticks must be ignored, DP on')
+    s.level(3); tick_s(s, 4100)
+    check(shown(s, 'D1') == 3 and s.g('WAIT') == 0, 'stab: back to 3, DP off')
+    s.level(5); tick_s(s, 4000)
+    check(shown(s, 'D1') == 3, 'stab: 5 not yet accepted after 4000 ticks')
+    tick_s(s, 120)
+    check(shown(s, 'D1') == 5, f'stab: 5 accepted after ~4097 ticks (shows {shown(s,"D1")})')
+    s.drive(BYP_n=0)  # stability OFF
+    s.level(1); tick_s(s, 2)
+    check(shown(s, 'D1') == 1 and s.g('WAIT') == 0, 'stab: bypass follows input within 2 ticks')
+    for k in range(8):
+        s.level(k); tick_s(s, 2); check(shown(s, 'D1') == k, f'display-1 decoder digit {k}')
+    print('stability: done, secondary edges =', s.secondary)
+
+    # ---- averaging (Feature 4)
+    s = Sim(); s.drive(POR_S=1, POR_A=0, BYP_n=1, CLK_S=0, CLK_555A=0); s.level(0); s.drive(POR_A=1)
+    random.seed(7); samples, got = [], []
+    lvl = 2.0
+    for blk in range(40):
+        if blk == 18: lvl = 6.0
+        xs = [min(7, max(0, round(lvl + random.gauss(0, 1.3)))) for _ in range(16)]
+        for k in range(16):
+            if k < 15: s.level(xs[k])
+            half(s)                       # CLK_A rising: accumulate (k<15) or dump (k==15)
+            if k == 14: s.level(xs[15])   # 16th sample is taken by DCLK at the next CLK_A falling edge
+            half(s)
+        samples += xs
+        got.append(shown(s, 'D2'))
+    exp = ref_model(samples)
+    print('avg exp ', exp); print('avg got ', got)
+    check(got == exp, 'Feature 4 output must equal the reference CIC model at every block')
+    s.drive(POR_A=0); s.drive(POR_A=1)
+    check(shown(s, 'D2') == 0 and s.word('S6', 'S5', 'S4', 'S3', 'S2', 'S1', 'S0') == 8, 'AVG RESET -> display 0, running sum preset to 8')
+    for k in range(8):   # display-2 decoder: force S6..S4 through the register state
+        s.st['U42'] = [k & 1, (k >> 1) & 1]; s.st['U43'] = [(k >> 2) & 1, 0]; s.settle()
+        check(shown(s, 'D2') == k, f'display-2 decoder digit {k}')
+    print('averaging: done, secondary edges =', s.secondary)
+    print('RESULT:', 'ALL PASS' if fails == 0 else f'{fails} FAIL(S)')
+    return fails + len(problems)
+
+
+if __name__ == '__main__':
+    sys.exit(1 if main() else 0)

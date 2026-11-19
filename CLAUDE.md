@@ -21,6 +21,9 @@ python netlist/alii_sim.py            # gate-level sim + ERC; must print "RESULT
 python netlist/gen_schematic.py       # rewrites ALII_Master_Schematic.tex
 python netlist/gen_wiring_guide.py    # rewrites wiring guide tables
 python generate_dsp_plots.py          # rewrites figures/
+python netlist/gen_vectors.py         # Proteus stimulus + expected displays -> rev_b_simulations/vectors/
+python netlist/compare_proteus.py --selftest              # must print SELFTEST: PASS
+python netlist/compare_proteus.py <tango.net> --scope f3  # Proteus export vs netlist; must print RESULT: MATCH
 python C:\Users\maduk\.gemini\config\skills\latex-report-generator\scripts\compile_latex.py ALII_Master_Schematic.tex
 python C:\Users\maduk\.gemini\config\skills\latex-report-generator\scripts\compile_latex.py ALII_Final_Report.tex
 ```
