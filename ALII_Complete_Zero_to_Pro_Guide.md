@@ -494,8 +494,9 @@ $V_{FILT}$ drives seven parallel network branches:
 - Each branch passes through an input resistor $R_{in} = 10\text{ k}\Omega$ into the non-inverting ($+$) pin of a comparator.
 - A feedback resistor $R_f = 1\text{ M}\Omega$ connects from the comparator output pin back to its non-inverting ($+$) pin.
 - A pull-up resistor $R_{pull} = 3.3\text{ k}\Omega$ connects from the output pin to $+5\text{ V}$.
-- Hysteresis band:
+- Hysteresis band (ideal 0 V / 5 V output):
   $$\Delta V_{hyst} = 5\text{ V} \cdot \frac{10\text{ k}\Omega}{1\text{ M}\Omega + 10\text{ k}\Omega} \approx 49.5\text{ mV}$$
+- Real value: the LM339 output LOW is about $0.15\text{ V}$, not $0\text{ V}$, so the band shrinks to $\approx 48.4\text{ mV}$; LTspice measures $48.8$–$48.9\text{ mV}$ (full derivation in Viva Q6).
 
 ### 12.3 Thermometer-to-Binary Priority Encoder (Sheet 3)
 The 7 comparator outputs ($C_1$ through $C_7$) form a thermometer code:
@@ -698,7 +699,7 @@ Building a circuit on paper is easy; making 57 physical chips work reliably on a
 
 ### Bug 5: Comparator Chattering at Threshold Boundaries
 - **Problem:** When ambient light sat near a threshold (e.g., $1.23\text{ V}$), microvolt electrical noise caused the comparator to output over $1,400$ bounces in 20 seconds, continuously clearing the stability counter.
-- **Solution:** Added $10\text{ k}\Omega$ input resistors and $1\text{ M}\Omega$ positive feedback resistors to all 7 comparators, establishing a $49.5\text{ mV}$ Schmitt-trigger hysteresis deadband.
+- **Solution:** Added $10\text{ k}\Omega$ input resistors and $1\text{ M}\Omega$ positive feedback resistors to all 7 comparators, establishing a Schmitt-trigger hysteresis deadband of about $49\text{ mV}$ ($49.5\text{ mV}$ ideal, $48.9\text{ mV}$ in LTspice).
 
 ### Bug 6: The Truncation Rounding Bias ($-0.5$ Level Error)
 - **Problem:** In digital arithmetic, dividing an integer sum by 16 via right bit-shifting discards the remainder ($\lfloor \Sigma/16 \rfloor$). In a moving average, rounding down on every step introduces a cumulative negative bias of approximately $-0.37$ to $-0.5$ levels. Display 2 consistently read lower than true light intensity.
@@ -1012,9 +1013,18 @@ Here are the 20 most rigorous questions Dr. Logee could ask, paired with model a
 ### Q6: Derive the formula for your comparator hysteresis.
 > **Answer:** "The comparator circuit uses a series input resistor $R_{in} = 10\text{ k}\Omega$ and positive feedback resistor $R_f = 1\text{ M}\Omega$. The output swings between $0\text{ V}$ and $+5\text{ V}$ (via pull-up resistor $R_{pull} = 3.3\text{ k}\Omega$). By applying nodal analysis at the non-inverting node $V_+$:
 > $$V_+ = V_{FILT} \cdot \frac{R_f}{R_{in} + R_f} + V_{OUT} \cdot \frac{R_{in}}{R_{in} + R_f}$$
-> When $V_{OUT}$ switches between $0\text{ V}$ and $5\text{ V}$, the switching threshold shifts by:
+> When $V_{OUT}$ switches between an ideal $0\text{ V}$ and $5\text{ V}$, the switching threshold shifts by:
 > $$\Delta V_{hyst} = 5\text{ V} \cdot \frac{R_{in}}{R_{in} + R_f} = 5\text{ V} \cdot \frac{10\text{ k}\Omega}{1\text{ M}\Omega + 10\text{ k}\Omega} \approx 49.5\text{ mV}$$
-> This provides a symmetric $\pm 25\text{ mV}$ noise margin around each threshold."
+> The comparator switches when $V_+ = V_{TH}$, so the band sits just above the threshold: turn-on at $\approx 1.01\,V_{TH}$, turn-off about $49\text{ mV}$ lower."
+>
+> **Follow-up: "Your LTspice run shows 48.9 mV, not 49.5 mV. Why?"**
+> "The textbook formula assumes the output is exactly $0\text{ V}$ when LOW and that the pull-up is ideal. Writing the two trip points exactly:
+> - Rising input (output LOW at $V_{OL}$): $\;V_{on} = \dfrac{V_{TH}(R_{in}+R_f) - V_{OL}R_{in}}{R_f}$
+> - Falling input (output HIGH, fed from $+5\text{ V}$ through $R_p = 3.3\text{ k}\Omega$ in series with $R_f$): $\;V_{off} = \dfrac{V_{TH}(R_{in}+R_f+R_p) - V_{CC}R_{in}}{R_f+R_p}$
+>
+> Subtracting, and dropping a tiny $V_{TH}$ term ($\leq 0.1\text{ mV}$):
+> $$\Delta V \approx R_{in}\left(\frac{V_{CC}}{R_f+R_p} - \frac{V_{OL}}{R_f}\right) = 10\text{k}\left(\frac{5\text{ V}}{1.0033\text{ M}} - \frac{0.15\text{ V}}{1\text{ M}}\right) = 49.8 - 1.5 \approx 48.4\text{ mV}$$
+> So the pull-up alone would slightly *raise* the band (to 49.8 mV). The real cause of the drop is that the saturated output transistor of the open-collector LM339 sits at $V_{OL} \approx 0.15\text{ V}$ instead of $0\text{ V}$, which costs about $1.5\text{ mV}$. LTspice reports $48.8$–$48.9\text{ mV}$ because it measures where the output crosses $2.5\text{ V}$, and its comparator model has finite gain (about $0.5\text{ mV}$ more). Every version is about $49\text{ mV}$, far above the $15\text{ mV}$ noise assumed in our hysteresis model (report Fig. 4c), so the conclusion is unchanged."
 
 ### Q7: Explain why you don't have a race condition when loading Display 1 in Feature 3.
 > **Answer:** "Race conditions occur when a register attempts to read data that is changing on the same clock edge. In our Feature 3 circuit, the sampling registers (`U10/U11`) shift data on the **rising edge** of $CLK\_S$. However, the display load clock $CLK\_DISP$ is gated using $\overline{CLK\_S}$ through `U19`—meaning the display register (`U20/U21`) triggers on the **falling edge** of $CLK\_S$. Data latches exactly half a clock cycle (over $3.5\text{ milliseconds}$) *after* the sampling registers have stabilized, providing a massive timing margin."
@@ -1086,9 +1096,18 @@ Here are the 20 most rigorous questions Dr. Logee could ask, paired with model a
 ### Q6: Derive the formula for your comparator hysteresis.
 > **Answer:** "The comparator circuit uses a series input resistor $R_{in} = 10\text{ k}\Omega$ and positive feedback resistor $R_f = 1\text{ M}\Omega$. The output swings between $0\text{ V}$ and $+5\text{ V}$ (via pull-up resistor $R_{pull} = 3.3\text{ k}\Omega$). By applying nodal analysis at the non-inverting node $V_+$:
 > $$V_+ = V_{FILT} \cdot \frac{R_f}{R_{in} + R_f} + V_{OUT} \cdot \frac{R_{in}}{R_{in} + R_f}$$
-> When $V_{OUT}$ switches between $0\text{ V}$ and $5\text{ V}$, the switching threshold shifts by:
+> When $V_{OUT}$ switches between an ideal $0\text{ V}$ and $5\text{ V}$, the switching threshold shifts by:
 > $$\Delta V_{hyst} = 5\text{ V} \cdot \frac{R_{in}}{R_{in} + R_f} = 5\text{ V} \cdot \frac{10\text{ k}\Omega}{1\text{ M}\Omega + 10\text{ k}\Omega} \approx 49.5\text{ mV}$$
-> This provides a symmetric $\pm 25\text{ mV}$ noise margin around each threshold."
+> The comparator switches when $V_+ = V_{TH}$, so the band sits just above the threshold: turn-on at $\approx 1.01\,V_{TH}$, turn-off about $49\text{ mV}$ lower."
+>
+> **Follow-up: "Your LTspice run shows 48.9 mV, not 49.5 mV. Why?"**
+> "The textbook formula assumes the output is exactly $0\text{ V}$ when LOW and that the pull-up is ideal. Writing the two trip points exactly:
+> - Rising input (output LOW at $V_{OL}$): $\;V_{on} = \dfrac{V_{TH}(R_{in}+R_f) - V_{OL}R_{in}}{R_f}$
+> - Falling input (output HIGH, fed from $+5\text{ V}$ through $R_p = 3.3\text{ k}\Omega$ in series with $R_f$): $\;V_{off} = \dfrac{V_{TH}(R_{in}+R_f+R_p) - V_{CC}R_{in}}{R_f+R_p}$
+>
+> Subtracting, and dropping a tiny $V_{TH}$ term ($\leq 0.1\text{ mV}$):
+> $$\Delta V \approx R_{in}\left(\frac{V_{CC}}{R_f+R_p} - \frac{V_{OL}}{R_f}\right) = 10\text{k}\left(\frac{5\text{ V}}{1.0033\text{ M}} - \frac{0.15\text{ V}}{1\text{ M}}\right) = 49.8 - 1.5 \approx 48.4\text{ mV}$$
+> So the pull-up alone would slightly *raise* the band (to 49.8 mV). The real cause of the drop is that the saturated output transistor of the open-collector LM339 sits at $V_{OL} \approx 0.15\text{ V}$ instead of $0\text{ V}$, which costs about $1.5\text{ mV}$. LTspice reports $48.8$–$48.9\text{ mV}$ because it measures where the output crosses $2.5\text{ V}$, and its comparator model has finite gain (about $0.5\text{ mV}$ more). Every version is about $49\text{ mV}$, far above the $15\text{ mV}$ noise assumed in our hysteresis model (report Fig. 4c), so the conclusion is unchanged."
 
 ### Q7: Explain why you don't have a race condition when loading Display 1 in Feature 3.
 > **Answer:** "Race conditions occur when a register attempts to read data that is changing on the same clock edge. In our Feature 3 circuit, the sampling registers (`U10/U11`) shift data on the **rising edge** of $CLK\_S$. However, the display load clock $CLK\_DISP$ is gated using $\overline{CLK\_S}$ through `U19`—meaning the display register (`U20/U21`) triggers on the **falling edge** of $CLK\_S$. Data latches exactly half a clock cycle (over $3.5\text{ milliseconds}$) *after* the sampling registers have stabilized, providing a massive timing margin."

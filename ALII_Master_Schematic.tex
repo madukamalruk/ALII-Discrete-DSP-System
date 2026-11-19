@@ -442,7 +442,7 @@ Switches & 4 & SW301, SW311 SPST toggle (fast demo), SW331 SPDT stability on/off
 $H(s) = \dfrac{1}{1+s/\omega_1}\cdot\dfrac{\omega_c^2}{s^2 + 2\omega_c s + \omega_c^2}$. \ At 50 Hz: SK $-59.9$ dB, total $-70.3$ dB. \ At 100 Hz: total $-88$ dB.\\
 U1B buffers the RC stage, so the two stages do not load each other and the numbers above are exact.\\[2pt]
 \textbf{Ladder}: $I = 5\,\mathrm{V}/10.09\,\mathrm{k}\Omega = 0.496$ mA. Step ratio $\approx$1.4--1.6 (log spacing). Use 1\,\% resistors.\\
-\textbf{Hysteresis}: $\Delta V = 5\,\mathrm{V}\cdot\frac{10\mathrm{k}}{1\mathrm{M}+10\mathrm{k}} = 49.5$ mV. Turn-on at $1.01\,V_{TH}$, turn-off at $1.01\,V_{TH}-50$ mV.\\
+\textbf{Hysteresis}: ideal $\Delta V = 5\,\mathrm{V}\cdot\frac{10\mathrm{k}}{1\mathrm{M}+10\mathrm{k}} = 49.5$ mV. With $V_{OL}\approx0.15$ V and the 3.3k pull-up: $\Delta V \approx 10\mathrm{k}\left(\frac{5\,\mathrm{V}}{1\mathrm{M}+3.3\mathrm{k}}-\frac{V_{OL}}{1\mathrm{M}}\right) \approx 48.4$ mV (LTspice 48.9 mV). Turn-on at $\approx1.01\,V_{TH}$, turn-off $\approx$49 mV lower.\\
 \textbf{Unused comparator} (U3 pins 10, 11, 13): IN+ to GND, IN$-$ to VTH7, output open. Its output is then defined LOW.\\
 C202 sees both polarities: use X7R ceramic or a bipolar electrolytic. Comparator outputs C1--C7 go to sheet 3.};
 \end{tikzpicture}

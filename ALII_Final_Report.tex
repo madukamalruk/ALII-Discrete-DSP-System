@@ -93,7 +93,7 @@ with $\omega_1 = 1/R_{202}C_{201}$ ($f_1=15.9$\,Hz) and, for equal parts, $\omeg
 V_{on}=1.01\,V_{TH},\qquad V_{off}=1.01\,V_{TH}-5\,\text{V}\cdot\tfrac{10\,\text{k}}{1\,\text{M}},\\
 \Delta V = V_{on}-V_{off} = 49.5\ \text{mV}.
 \end{gather}
-LTspice gives 48.9\,mV, because the 3.3\,k$\Omega$ pull-up slightly lowers the high output level that feeds back.
+LTspice gives 48.9\,mV: the LM339 output LOW is $V_{OL}\approx0.15$\,V rather than 0\,V, so $\Delta V \approx 10\,\text{k}\,(5\,\text{V}/1.0033\,\text{M} - V_{OL}/1\,\text{M}) \approx 48.4$\,mV, and the simulator adds about 0.5\,mV from its finite comparator gain.
 In Fig.~\ref{fig:adc}c a light sitting on VTH4 with 15\,mV noise produces 1435 level changes in 20\,s without hysteresis and 14 with it. This matters because every change restarts the stability timer.
 
 \paragraph{Encoder.} With $C_k = 1$ when V\_FILT $> V_{TH,k}$ (thermometer code), the binary level is
