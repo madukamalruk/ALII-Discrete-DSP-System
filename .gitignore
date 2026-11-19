@@ -39,3 +39,8 @@ Project Backups/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# ---- Secrets / local Claude settings ----
+.env*
+!.env.example
+.claude/settings.local.json
