@@ -1,0 +1,78 @@
+* ALII Rev B Complete Flash ADC Simulation with Hysteresis
+VCC VCC 0 DC 5.0
+
+* E24 Resistor Ladder (GND to +5V)
+R211 VTH1 0    560
+R212 VTH2 VTH1 220
+R213 VTH3 VTH2 330
+R214 VTH4 VTH3 560
+R215 VTH5 VTH4 820
+R216 VTH6 VTH5 1.5k
+R217 VTH7 VTH6 2.2k
+R218 VCC  VTH7 3.9k
+
+* Input voltage: triangle sweep 0V -> 3.5V -> 0V over 20 ms
+VIN VIN 0 PULSE(0 3.5 0 10m 10m 100u 20.2m 1)
+
+* NPN transistor model for LM339 open-collector output
+.model MOD_NPN NPN(BF=100 IS=1e-14 VAF=100)
+
+* Subcircuit for one LM339 comparator with 10k/1M hysteresis and 3.3k pullup
+.subckt LM339_HYS VIN VTH VCC COUT
+Rin VIN IP 10k
+Rf  COUT IP 1Meg
+Rp  VCC COUT 3.3k
+Cout COUT 0 10p
+B1 INT 0 V = limit(1000*(V(VTH) - V(IP)), 0, 5)
+Rb INT BASE 1k
+Q1 COUT BASE 0 0 MOD_NPN
+.ends
+
+* 7 Comparators (C1 to C7)
+X1 VIN VTH1 VCC C1 LM339_HYS
+X2 VIN VTH2 VCC C2 LM339_HYS
+X3 VIN VTH3 VCC C3 LM339_HYS
+X4 VIN VTH4 VCC C4 LM339_HYS
+X5 VIN VTH5 VCC C5 LM339_HYS
+X6 VIN VTH6 VCC C6 LM339_HYS
+X7 VIN VTH7 VCC C7 LM339_HYS
+
+.tran 0 20.1m 0 5u
+
+.meas OP vth1 FIND V(VTH1) AT 1u
+.meas OP vth2 FIND V(VTH2) AT 1u
+.meas OP vth3 FIND V(VTH3) AT 1u
+.meas OP vth4 FIND V(VTH4) AT 1u
+.meas OP vth5 FIND V(VTH5) AT 1u
+.meas OP vth6 FIND V(VTH6) AT 1u
+.meas OP vth7 FIND V(VTH7) AT 1u
+
+.meas TRAN vr1 FIND V(VIN) WHEN V(C1)=2.5 RISE=1
+.meas TRAN vf1 FIND V(VIN) WHEN V(C1)=2.5 FALL=1
+.meas TRAN hys1 PARAM vr1 - vf1
+
+.meas TRAN vr2 FIND V(VIN) WHEN V(C2)=2.5 RISE=1
+.meas TRAN vf2 FIND V(VIN) WHEN V(C2)=2.5 FALL=1
+.meas TRAN hys2 PARAM vr2 - vf2
+
+.meas TRAN vr3 FIND V(VIN) WHEN V(C3)=2.5 RISE=1
+.meas TRAN vf3 FIND V(VIN) WHEN V(C3)=2.5 FALL=1
+.meas TRAN hys3 PARAM vr3 - vf3
+
+.meas TRAN vr4 FIND V(VIN) WHEN V(C4)=2.5 RISE=1
+.meas TRAN vf4 FIND V(VIN) WHEN V(C4)=2.5 FALL=1
+.meas TRAN hys4 PARAM vr4 - vf4
+
+.meas TRAN vr5 FIND V(VIN) WHEN V(C5)=2.5 RISE=1
+.meas TRAN vf5 FIND V(VIN) WHEN V(C5)=2.5 FALL=1
+.meas TRAN hys5 PARAM vr5 - vf5
+
+.meas TRAN vr6 FIND V(VIN) WHEN V(C6)=2.5 RISE=1
+.meas TRAN vf6 FIND V(VIN) WHEN V(C6)=2.5 FALL=1
+.meas TRAN hys6 PARAM vr6 - vf6
+
+.meas TRAN vr7 FIND V(VIN) WHEN V(C7)=2.5 RISE=1
+.meas TRAN vf7 FIND V(VIN) WHEN V(C7)=2.5 FALL=1
+.meas TRAN hys7 PARAM vr7 - vf7
+
+.end

@@ -44,3 +44,6 @@ desktop.ini
 .env*
 !.env.example
 .claude/settings.local.json
+
+# ---- Keep LTspice run logs as verification evidence ----
+!simulations/ltspice/*.log

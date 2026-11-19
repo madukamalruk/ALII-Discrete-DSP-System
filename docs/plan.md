@@ -13,8 +13,11 @@ Deadline: **2026-11-27**. Current milestone: Rev B in Proteus / SPICE before the
 - [x] Claude onboarding docs (this file, `CLAUDE.md`, `prd.md`, `decisions.md`).
 
 ## Next up (vertical slices, each with its check)
-- [ ] **1. SPICE sim of the analog front end** (LTspice: LDR model, RC + buffer, Sallen-Key, ladder + 7 comparators with hysteresis).
+- [x] **1. SPICE sim of the analog front end** (LTspice: LDR model, RC + buffer, Sallen-Key, ladder + 7 comparators with hysteresis).
   Verify: |H| ≈ −70 dB @ 50 Hz and ≈ −88 dB @ 100 Hz; −3 dB ≈ 1.0 Hz; 7 thresholds within ±2 % of 0.28…3.07 V; ΔV ≈ 50 mV.
+  Result (2026-11-19, `simulations/ltspice/`): −70.25 dB @ 50 Hz, −88.00 dB @ 100 Hz, f₋₃dB = 1.021 Hz;
+  rising trip points 0.279/0.389/0.554/0.834/1.245/1.996/3.097 V (−0.4 % … +1.2 %); hysteresis 48.8–48.9 mV.
+  Limits: ideal buffers (no LM358 model or 3.5 V ceiling), behavioural comparator, LDR not modelled.
 - [ ] **2. SPICE sim of the two 555 clocks** incl. fast-demo switch.
   Verify: U7 7.0–76.3 ms, U8 72–349 ms; fast-demo ≈ ÷100.
 - [ ] **3. Re-enter Rev B digital in Proteus** (encoder, Feature 3, Feature 4, decoders).
