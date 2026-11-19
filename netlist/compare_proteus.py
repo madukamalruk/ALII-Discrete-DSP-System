@@ -10,6 +10,8 @@ Checks, for every part in the chosen scope:
   SHORT          pins of two different netlist nets are on one Proteus net
   RAIL           a pin tied to +5V/GND in the netlist is on the wrong rail or a signal net
   NC             a pin that must be unconnected is wired to another in-scope pin
+  EXTRA PART     an IC-type part (74xx, 4xxx, 555, 7448, 7SEG-...) that is not in this scope: leftovers from Rev A
+                 (e.g. 4082, 7448, 7SEG-BCD) or parts of another sub-circuit. Passives and stimulus are ignored.
 Pins whose net has no other in-scope pin (boundary nets, e.g. inputs driven by a LOGICSTATE) are only checked
 for SHORT. IC power pins may be hidden in Proteus, so a missing VCC/GND pin is not an error.
 
@@ -44,6 +46,22 @@ SCOPES = {
 }
 ANALOG = {'NE555', 'LM358', 'LM339', '5161AS'}
 SCOPES['all'] = {ref for ref, part, *_ in INST if part not in ANALOG}
+ALL_REFS = {ref for ref, *_ in INST}
+# type names that look like an IC; passives, stimulus (LOGICSTATE, DCLOCK) and displays by ref are not matched
+IC_LIKE = re.compile(r'^(74|CD4|40\d\d|4\d{3}|NE555|555|LM\d|SN74|HEF|7448|7SEG)', re.I)
+
+
+def extra_parts(export_parts, scope_name):
+    """IC-type parts in the export that do not belong to this scope (leftovers from Rev A, or another sub-circuit)."""
+    in_scope = SCOPES[scope_name]
+    out = []
+    for ref, typ in sorted(export_parts.items()):
+        if ref in in_scope or not IC_LIKE.search(typ or ''):
+            continue
+        why = (f'not in the Rev B netlist' if ref not in ALL_REFS
+               else f'belongs to another sub-circuit (not in scope {scope_name})')
+        out.append(f'EXTRA PART {ref} ({typ}): {why}; delete it from the Rev B project')
+    return out
 
 
 def expected(scope):
@@ -166,6 +184,7 @@ def compare(export_parts, export_conns, scope_name):
                 problems.append(f'SHORT net {net} ({k[0]}.{k[1]}) joined with {fmt(others)} '
                                 f'[{", ".join(sorted({exp[o] for o in others}))}]')
                 break
+    problems += extra_parts(export_parts, scope_name)
     return sorted(set(problems)), warnings
 
 
@@ -215,7 +234,23 @@ def selftest():
         caught = bool(probs)
         print(f'[f4] {name:45s} ->', 'caught: ' + probs[0] if caught else 'NOT CAUGHT'); ok &= caught
 
+    # leftovers must be flagged: Rev A parts, and a stray 555 in the F3 project
+    extra_cases = {
+        'leftover 4082 (Rev A count detect), U60': ('f3', 'U60', '4082'),
+        'leftover 7SEG-BCD display part, U61': ('f3', 'U61', '7SEG-BCD-BLUE'),
+        'leftover 7448 decoder, U62': ('f4', 'U62', '7448'),
+        'stray NE555 U7 in F3 (CLK_S should be a DCLOCK)': ('f3', 'U7', 'NE555'),
+    }
+    for name, (sc, ref, typ) in extra_cases.items():
+        parts, pins = expected(SCOPES[sc])
+        pp = {**parts, ref: typ}
+        p, c = parse(to_tango(pp, pins))
+        probs, _ = compare(p, c, sc)
+        caught = any(x.startswith(f'EXTRA PART {ref} ') for x in probs)
+        print(f'[{sc}] {name:50s} ->', 'caught' if caught else 'NOT CAUGHT'); ok &= caught
+
     # CSV format
+    parts, pins = expected(SCOPES['f4'])
     csv = 'ref,pin,net\n' + '\n'.join(f'{r},{p},{n}' for (r, p), n in pins.items() if n != 'NC')
     p, c = parse(csv)
     probs, _ = compare({**p, **{r: v for r, v in parts.items()}}, c, 'f4')
