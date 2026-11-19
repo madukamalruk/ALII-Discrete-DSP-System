@@ -1,5 +1,5 @@
 * ALII Rev B U8 Averaging Clock Simulation
-.include C:\Users\maduk\Documents\LTspiceXVII\lib\sub\NE555.sub
+.include NE555.sub
 VCC VCC 0 5.0
 
 * Min Pot: RA=10k, RB=47k, C=1uF -> Target T = 72.1 ms

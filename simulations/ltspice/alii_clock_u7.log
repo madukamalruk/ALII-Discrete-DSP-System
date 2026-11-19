@@ -8,8 +8,8 @@ t_u7_fst=7.03419e-005 FROM 0.000703297 TO 0.000773639
 speedup_u7: t_u7_min / t_u7_fst=99.7937
 
 
-Date: Thu Nov 19 23:06:56 2026
-Total elapsed time: 6.816 seconds.
+Date: Thu Nov 19 23:34:57 2026
+Total elapsed time: 8.068 seconds.
 
 tnom = 27
 temp = 27
@@ -22,6 +22,7 @@ rejected = 70990
 matrix size = 38
 fillins = 0
 solver = Normal
-Matrix Compiler1: 1.05 KB object code size  0.4/0.2/[0.2]
-Matrix Compiler2: off  [0.3]/0.5/0.3
+Thread vector: 2.3/3.1[1] 1.4/1.1[2] 0.4/0.6[1] 0.2/4.1[1]  2592/500
+Matrix Compiler1: 1.05 KB object code size  0.3/0.2/[0.1]
+Matrix Compiler2: 2.09 KB object code size  0.2/0.4/[0.2]
 

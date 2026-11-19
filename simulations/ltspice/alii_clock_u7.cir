@@ -1,5 +1,5 @@
 * ALII Rev B U7 Stability Clock Simulation
-.include C:\Users\maduk\Documents\LTspiceXVII\lib\sub\NE555.sub
+.include NE555.sub
 VCC VCC 0 5.0
 
 * Min Pot: RA=4.7k, RB=2.7k, C=1uF -> Target T = 7.0 ms
