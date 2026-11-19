@@ -1,0 +1,27 @@
+Circuit: * ALII Rev B U7 Stability Clock Simulation
+
+Direct Newton iteration for .op point succeeded.
+
+t_u7_min=0.00701968 FROM 0.0140297 TO 0.0210494
+t_u7_max=0.0765223 FROM 0.0764476 TO 0.15297
+t_u7_fst=7.03419e-005 FROM 0.000703297 TO 0.000773639
+speedup_u7: t_u7_min / t_u7_fst=99.7937
+
+
+Date: Thu Nov 19 23:06:56 2026
+Total elapsed time: 6.816 seconds.
+
+tnom = 27
+temp = 27
+method = modified trap
+totiter = 1489476
+traniter = 1489470
+tranpoints = 311560
+accept = 240570
+rejected = 70990
+matrix size = 38
+fillins = 0
+solver = Normal
+Matrix Compiler1: 1.05 KB object code size  0.4/0.2/[0.2]
+Matrix Compiler2: off  [0.3]/0.5/0.3
+

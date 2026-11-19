@@ -39,13 +39,13 @@ X7 VIN VTH7 VCC C7 LM339_HYS
 
 .tran 0 20.1m 0 5u
 
-.meas OP vth1 FIND V(VTH1) AT 1u
-.meas OP vth2 FIND V(VTH2) AT 1u
-.meas OP vth3 FIND V(VTH3) AT 1u
-.meas OP vth4 FIND V(VTH4) AT 1u
-.meas OP vth5 FIND V(VTH5) AT 1u
-.meas OP vth6 FIND V(VTH6) AT 1u
-.meas OP vth7 FIND V(VTH7) AT 1u
+.meas TRAN vth1 FIND V(VTH1) AT 1m
+.meas TRAN vth2 FIND V(VTH2) AT 1m
+.meas TRAN vth3 FIND V(VTH3) AT 1m
+.meas TRAN vth4 FIND V(VTH4) AT 1m
+.meas TRAN vth5 FIND V(VTH5) AT 1m
+.meas TRAN vth6 FIND V(VTH6) AT 1m
+.meas TRAN vth7 FIND V(VTH7) AT 1m
 
 .meas TRAN vr1 FIND V(VIN) WHEN V(C1)=2.5 RISE=1
 .meas TRAN vf1 FIND V(VIN) WHEN V(C1)=2.5 FALL=1

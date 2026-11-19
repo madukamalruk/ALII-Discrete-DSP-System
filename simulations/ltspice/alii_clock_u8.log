@@ -1,0 +1,27 @@
+Circuit: * ALII Rev B U8 Averaging Clock Simulation
+
+Direct Newton iteration for .op point succeeded.
+
+t_u8_min=0.072231 FROM 0.144388 TO 0.216619
+t_u8_max=0.350054 FROM 0.34972 TO 0.699774
+t_u8_fst=0.000721309 FROM 0.00721237 TO 0.00793368
+speedup_u8: t_u8_min / t_u8_fst=100.139
+
+
+Date: Thu Nov 19 23:07:00 2026
+Total elapsed time: 3.101 seconds.
+
+tnom = 27
+temp = 27
+method = modified trap
+totiter = 689988
+traniter = 689982
+tranpoints = 146765
+accept = 113059
+rejected = 33706
+matrix size = 38
+fillins = 0
+solver = Normal
+Matrix Compiler1: 1.05 KB object code size  0.4/0.2/[0.2]
+Matrix Compiler2: 2.09 KB object code size  0.3/0.5/[0.3]
+

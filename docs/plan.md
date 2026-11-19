@@ -17,9 +17,12 @@ Deadline: **2026-11-27**. Current milestone: Rev B in Proteus / SPICE before the
   Verify: |H| ≈ −70 dB @ 50 Hz and ≈ −88 dB @ 100 Hz; −3 dB ≈ 1.0 Hz; 7 thresholds within ±2 % of 0.28…3.07 V; ΔV ≈ 50 mV.
   Result (2026-11-19, `simulations/ltspice/`): −70.25 dB @ 50 Hz, −88.00 dB @ 100 Hz, f₋₃dB = 1.021 Hz;
   rising trip points 0.279/0.389/0.554/0.834/1.245/1.996/3.097 V (−0.4 % … +1.2 %); hysteresis 48.8–48.9 mV.
+  Ladder (static): 0.2775/0.3865/0.5501/0.8276/1.2339/1.9772/3.0674 V (exact match to hand calculation).
   Limits: ideal buffers (no LM358 model or 3.5 V ceiling), behavioural comparator, LDR not modelled.
-- [ ] **2. SPICE sim of the two 555 clocks** incl. fast-demo switch.
+- [x] **2. SPICE sim of the two 555 clocks** incl. fast-demo switch.
   Verify: U7 7.0–76.3 ms, U8 72–349 ms; fast-demo ≈ ÷100.
+  Result (2026-11-19, LTspice NE555 model): U7 7.02–76.52 ms (×4096 → 28.8–313 s), fast 70.3 µs (99.8×);
+  U8 72.23–350.05 ms (×4096 → 296–1434 s), fast 721 µs (100.1×). Fast-demo checked at min pot only.
 - [ ] **3. Re-enter Rev B digital in Proteus** (encoder, Feature 3, Feature 4, decoders).
   Verify: Display 1 hold and Display 2 average match `alii_sim.py` for the same input sequence; AVG RESET → 0.
 - [ ] **4. Fill in `\teammembers` on line 20 of `ALII_Final_Report.tex` and recompile.**
