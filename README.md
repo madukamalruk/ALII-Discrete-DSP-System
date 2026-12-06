@@ -6,6 +6,7 @@
 ![University](https://img.shields.io/badge/University%20of%20Moratuwa-Dept.%20of%20Electrical%20Engineering-8250df)
 ![Simulation](https://img.shields.io/badge/simulation-Proteus%20%7C%20LTspice-2da44e)
 ![Build](https://img.shields.io/badge/hardware-breadboard%20prototype-bf8700)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 ALII reads room light with an LDR, turns it into a level from 0 to 7 with a flash ADC, and processes that level with plain logic ICs. Four 7-segment displays show the raw reading and three processed versions of it. It was designed and built by a team of five students for the EE3024 Digital Signal Processing module at the University of Moratuwa, Sri Lanka (December 2026).
 
@@ -112,3 +113,7 @@ The breadboard build differs from the Proteus sheet in a few places (CD4511BE de
 All members took part in the design, the Proteus simulation, building and debugging the boards, and writing the report. The use of AI tools is described in Section 11 of the report.
 
 Department of Electrical Engineering, University of Moratuwa, Sri Lanka.
+
+## License
+
+Released under the [MIT License](LICENSE).
