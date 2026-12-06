@@ -1,0 +1,14 @@
+* LDR signal filter - AC response (values as in the Proteus schematic)
+* Op-amp modelled as an ideal high-gain controlled source
+V1 vs 0 DC 2 AC 1
+R31 vs  n1  100k
+R30 n1  inp 100k
+C6  n1  out 0.1u
+C8  inp 0   0.1u
+E1  out 0   inp out 100k
+R29 out 0   100k
+.ac dec 200 0.5 1k
+.meas ac g50  find V(out) at=50
+.meas ac g100 find V(out) at=100
+.meas ac f3db when db(V(out))=-3.0103 fall=1
+.end
