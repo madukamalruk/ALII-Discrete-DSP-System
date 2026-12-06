@@ -1,6 +1,8 @@
-# ALII: Advanced Light Intensity Indicator
+<p align="center">
+  <img src="docs/images/alii-signal-path.gif" width="100%" alt="ALII signal path animation: sense ambient light, filter the voltage, encode a 3-bit level, and display four readings.">
+</p>
 
-**A light meter built entirely from discrete analog parts and 74-series / CD4000 logic: no microcontroller, no ADC chip.**
+# Advanced Light Intensity Indicator (ALII)
 
 ![Course](https://img.shields.io/badge/course-EE3024%20Digital%20Signal%20Processing-1f6feb)
 ![University](https://img.shields.io/badge/University%20of%20Moratuwa-Dept.%20of%20Electrical%20Engineering-8250df)
@@ -8,109 +10,146 @@
 ![Build](https://img.shields.io/badge/hardware-breadboard%20prototype-bf8700)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-ALII reads room light with an LDR, turns it into a level from 0 to 7 with a flash ADC, and processes that level with plain logic ICs. Four 7-segment displays show the raw reading and three processed versions of it. It was designed and built by a team of five students for the EE3024 Digital Signal Processing module at the University of Moratuwa, Sri Lanka (December 2026).
+**A breadboard light-level indicator built entirely with analog circuitry and 74-series / CD4000 logic: no microcontroller, no ADC chip.** A light-dependent resistor senses ambient light. A custom 3-bit flash ADC quantizes the signal to a level from **0 to 7**, and four seven-segment displays show how the same reading behaves with different timing and averaging.
 
-![The complete circuit on breadboards](docs/images/hardware_overview.jpg)
+**EE3024 Digital Signal Processing** · Department of Electrical Engineering · University of Moratuwa, Sri Lanka · December 2026
 
-## What it does
+[Project report](report/ALII_Report.pdf) · [Circuit schematic](simulation/proteus_main/alii_main_schematic.pdf) · [Demo video (v1.0 release)](https://github.com/madukamalruk/ALII-Discrete-DSP-System/releases/latest) · [Demo frames](#four-views-of-the-same-light-level) · [Reproduce the tests](#reproduce-the-tests)
 
-| Display | What it shows | How it is made |
-|---|---|---|
-| Real time | the current light level, 0 to 7 | flash ADC: 7 comparators and a priority encoder |
-| Stable value | changes only after the level has stayed the same for a set time | register, XOR compare and counters |
-| Block average | the average of each block of 16 samples | adders and a result latch |
-| Moving average | the average of the last 16 block averages (256 samples) | shift registers and a running-sum adder |
+<p align="center">
+  <img src="docs/images/hardware_overview.jpg" alt="The completed ALII breadboard prototype, with its analog front end and four seven-segment displays." width="100%">
+</p>
 
-The two frames below come from the demonstration video. The sensor was shaded with a cloth at about 01:07. Display A (the stable value) is still 7 at 02:01, and changes to the new level 2 at 02:05, once the level has held long enough. Display B is the moving average, which falls slowly.
+## Four views of the same light level
 
-| 02:01 | 02:05 |
-|---|---|
-| ![Stable display still at 7](docs/images/demo_0201.jpg) | ![Stable display changed to 2](docs/images/demo_0205.jpg) |
+| Display | Location on the prototype | Intended behavior |
+| :-- | :-- | :-- |
+| **Real time** | Top left | Shows the current ADC level (`0`–`7`) immediately as the light changes. |
+| **Stable level** | Middle left | Keeps its previous reading until the sampled level stays unchanged for the configured delay. |
+| **Block average** | Middle right | Averages 16 samples and holds the rounded result until the next block completes. The recorded prototype did not hold this result. |
+| **Moving average** | Bottom right | Smooths the 16 most recent rounded block averages (256 samples) and updates once per block. |
 
-## How it works
+In the demonstration video (attached to the [latest release](https://github.com/madukamalruk/ALII-Discrete-DSP-System/releases/latest)), the light sensor was shaded with a cloth at about **01:07**. The raw display had already dropped to **2** in both frames. Display **A** held **7** and switched to **2** about **55 s** after shading. Display **B** is the moving average, which falls gradually. The timestamps are from the source footage, which was sped up in parts for the submitted video.
 
-![Block diagram](docs/images/block_diagram.png)
+| 02:01 · Stable display still at 7 | 02:05 · Stable display now at 2 |
+| :-- | :-- |
+| ![Before the stable display updates](docs/images/demo_0201.jpg) | ![After the stable display updates](docs/images/demo_0205.jpg) |
 
-1. **Sensor.** An LDR in a divider with a 100 kΩ potentiometer, from a 5 V rail. The potentiometer sets the sensitivity.
-2. **Analog front end.** A unity-gain buffer, then a unity-gain Sallen-Key low-pass filter (100 kΩ, 0.1 µF, Q = 0.5, f₀ = 15.9 Hz, −3 dB at 10.2 Hz). Both op-amps are in one LM358P. The filter cuts 50 Hz mains hum by 20.7 dB and 100 Hz lamp flicker by 32.1 dB.
-3. **Flash ADC.** A resistor ladder (4.7 kΩ + 7 × 1 kΩ) sets seven thresholds. Seven comparators (two LM339N) and a 74LS148 priority encoder give a 3-bit level.
-4. **Stability section.** 74LS273 registers, a 74LS86 XOR compare and 74LS161 counters. The displayed value is updated only when the new level has not changed for the stable time.
-5. **Averaging.** 74HC83 adders for the block average. 74HC595 shift registers and adders keep a running sum of the last 16 block averages for the moving average.
-6. **Clocks and displays.** Two NE555 timers supply the sample and averaging clocks. CD4511BE decoders drive common-cathode 7-segment displays.
+## How ALII works
+
+![Original system diagram showing the sensor, filter, flash ADC, digital processing branches, and displays](docs/images/block_diagram.png)
+
+1. **Sense.** The LDR and a 100 kΩ potentiometer form a voltage divider on the 5 V rail. More light lowers the LDR resistance and raises the divider voltage. The potentiometer adjusts the range of light that maps to the eight levels.
+2. **Filter.** An LM358P on the breadboard provides a unity-gain input buffer and a second-order Sallen–Key low-pass stage. The filter uses two 100 kΩ resistors and two 100 nF capacitors. Its nominal natural frequency is **15.9 Hz**, its quality factor is **0.5**, and its sinusoidal −3 dB point is **10.2 Hz**.
+3. **Quantize.** A ladder with one 4.7 kΩ resistor and seven 1 kΩ resistors sets seven thresholds, nominally **0.43 V to 2.99 V**. Seven comparators (two LM339N) and an active-low 74LS148 priority encoder directly produce the 3-bit level. The flash converter runs without a conversion clock.
+4. **Process.** The stability branch uses 74LS273 registers, a 74LS86 XOR compare, and cascaded 74LS161 counters to restart the delay on a change. The averaging branch uses 74HC83 adders for the block total and 74HC595 shift registers to store block results for the running sum. Two adjustable NE555 clocks on the breadboards set the stability and averaging rates independently.
+5. **Display.** CD4511BE decoders drive four common-cathode seven-segment displays. The ALII circuit contains no microcontroller or dedicated ADC IC. An Arduino Uno is used only in the separate filter test fixture.
+
+### The averaging logic
+
+Each block adds 16 unsigned 3-bit readings. The intended circuit rounds the block mean using `(sum + 8) >> 4`. The moving stage adds the incoming block result and subtracts the oldest one from its running sum, then applies the same rounding operation. The history represents **256 input samples** and advances in **16-sample steps**. It stores just **16 block results**, so the intermediate rounding can make the displayed value differ from a direct average of 256 raw samples.
+
+In the Proteus circuit, the block latch and moving stage share an update edge, so the moving stage receives the previous block result. The history starts with zero entries and fills over 16 blocks.
 
 ## Results
 
-### Filter, simulated
+### Analog filter simulation
 
-| Gain against frequency | Light step with 50 Hz and 100 Hz interference |
-|---|---|
-| ![Filter gain](docs/images/filter_gain.png) | ![Filter step response](docs/images/filter_step.png) |
+The LTspice netlists use an idealized op-amp. With a 1 V AC input, the output magnitude gives the filter gain. For the transient test, the input steps from **2 V to 3 V** with injected tones at **50 Hz** and **100 Hz**.
 
-### Filter, measured on the breadboards
+| Frequency response | Transient response |
+| :-- | :-- |
+| ![Simulated filter gain versus frequency](docs/images/filter_gain.png) | ![Simulated input and output during the 2 V to 3 V step with interference](docs/images/filter_step.png) |
 
-A 0 to 2.5 V square wave was applied to the buffer input, and the filter output was read with an Arduino Uno. The Arduino was used only as a signal source and voltmeter, not as part of ALII. Every value is within 4% of the expected one.
+| Frequency | Simulated gain |
+| :-- | --: |
+| 1 Hz | −0.03 dB |
+| 10 Hz | −2.9 dB |
+| 50 Hz | −20.7 dB |
+| 100 Hz | −32.1 dB |
 
-| Test frequency | Measured p-p | Expected p-p |
-|---|---|---|
-| 2 Hz | 2.34 V | 2.34 V (reference) |
-| 10.2 Hz (−3 dB point) | 2.08 V | 2.14 V |
-| 15.9 Hz (f₀) | 1.56 V | 1.60 V |
-| 50 Hz (mains) | 0.26 V | 0.27 V |
-| 100 Hz (lamp flicker) | 0.08 V | 0.08 V |
+The report gives about **0.52 Vpp** ripple at the transient input and **0.04 Vpp** at the output after the step.
 
-![Filter test captures](hardware_test/filter_test_all_frequencies.png)
+### Analog filter breadboard test
 
-### Whole system, on the breadboards
+The Arduino fixture applied a nominal **0–2.5 V square wave** at the buffer input. Expected peak-to-peak output accounts for the square wave’s harmonics and uses the measured **2 Hz** swing as the amplitude reference. The measured voltages agree within **4% at the reported precision**.
 
-| Check | Result |
-|---|---|
-| Real-time display follows the light | ✅ 7 in room light, 2 when shaded |
-| Stable display waits before changing | ✅ changed from 7 to 2 about 55 s after shading |
-| Brief changes are ignored | ✅ stayed at 7 while the cloth was being placed |
-| Moving average follows slowly | ✅ rose from 0 to 6, then fell to 1 after shading |
-| Block average holds each result | ❌ follows the running total instead of holding the latched value |
-| Reset buttons | ⚪ not pressed in the recorded run; all registers start at 0 at power-on |
+| Test frequency | Measured output | Expected output |
+| :-- | --: | --: |
+| 2 Hz | 2.34 Vpp | 2.34 Vpp (reference) |
+| 10.2 Hz | 2.08 Vpp | 2.14 Vpp |
+| 15.9 Hz | 1.56 Vpp | 1.60 Vpp |
+| 50 Hz | 0.26 Vpp | 0.27 Vpp |
+| 100 Hz | 0.08 Vpp | 0.08 Vpp |
 
-## Known limitations
+[View all five bench captures](hardware_test/filter_test_all_frequencies.png) · [Open the Arduino test sketch](hardware_test/filter_square_wave_test/filter_square_wave_test.ino)
 
-Section 10 of the report covers each of these in detail, with a proposed fix.
+### Whole-system demo
 
-- The averaging window on the boards is 18 s to 54 s, well below the 300 to 900 s the task asked for. One more 74LS161 dividing the averaging clock by 16 would cover nearly all of it.
-- The block-average latch and the accumulator clear share one clock edge, which is the likely cause of the block-average result not holding.
-- There is no switch to turn off the stability feature, and no comparator hysteresis.
-- The filter acts on the sensor signal, not on the supply rail that also feeds the reference ladder.
+| Check | Recorded observation |
+| :-- | :-- |
+| Real-time response | ✅ Level 7 in room light and 2 after shading, then 1 later in the run. |
+| Stability delay | ✅ The stable display held 7 while the cloth was placed, then switched to 2 after about 55 s. |
+| Moving-average trend | ✅ The display rose from 0 to 6 before falling gradually to 1, showing smooth averaging. |
+| Block-average hold | ❌ The display followed a running total and returned to 0 at the block boundary. |
+| Reset buttons | ⚪ Not pressed in the recorded run; all registers start at 0 at power-on. |
 
-## Repository contents
+## Prototype limitations
 
-| Folder | Contents |
-|---|---|
-| [`report/`](report) | The full project report (PDF and Word, 14 pages) |
-| [`simulation/proteus_main/`](simulation/proteus_main) | Complete Proteus schematic (`alii_main.pdsprj`), PDF and SVG exports, netlist, ADC and clock clips |
-| [`simulation/proteus_blocks/`](simulation/proteus_blocks) | Smaller Proteus sheets used while developing the stability, block and moving-average sections |
-| [`simulation/ltspice_filter/`](simulation/ltspice_filter) | LTspice netlists: filter frequency response, and step response with 50/100 Hz interference |
-| [`hardware_test/`](hardware_test) | Arduino sketch and serial-plotter captures of the filter test |
-| [`docs/images/`](docs/images) | Figures used in this README |
+| Area | What the report found |
+| :-- | :-- |
+| **Block-average latch** | The latch and accumulator clear share an edge. The report proposes separating those events and checking the breadboard latch clock. |
+| **Averaging window** | The nominal clock components imply **18–54 s** for 256 samples, compared with the assignment’s **300–900 s** target. The recorded behavior was slower than the nominal calculation. A divide-by-16 stage is a proposed improvement. |
+| **Reset and stability control** | The averaging reset omits the accumulator, so a partial block can carry over. The stability section has no working bypass switch. |
+| **Thresholds and supply** | The comparator inputs have no hysteresis. Noise near a threshold can toggle the raw code. The low-pass stage filters the sensor signal, while the reference ladder is powered directly from the 5 V rail. |
+| **Logic and display drive** | The report flags the 74LS-to-CD4511BE high-level margin and the need for individual segment current-limiting resistors. |
 
-The demonstration video (3 min, 48 MB) is attached to the [latest release](https://github.com/madukamalruk/ALII-Discrete-DSP-System/releases/latest), together with the report PDF.
+The [project report](report/ALII_Report.pdf) provides the full circuit description, timing and wiring differences (Table 7), captured observations (Table 10), and proposed changes (Section 10).
 
-## Running the simulations
+## Reproduce the tests
 
-- **LTspice:** open a `.cir` file in `simulation/ltspice_filter/`, press Run, and plot `V(vs)` (input) and `V(out)`.
-- **Proteus:** open `simulation/proteus_main/alii_main.pdsprj` in Proteus 8.13 or later and start the simulation. If you only want to look at the circuit, `alii_main_schematic.pdf` needs no software.
+### Proteus · full circuit
 
-The breadboard build differs from the Proteus sheet in a few places (CD4511BE decoders instead of 7448, 74LS161 counters instead of the 74HC4040, LM358P instead of LM741). Table 7 of the report lists every difference.
+1. Open [alii_main.pdsprj](simulation/proteus_main/alii_main.pdsprj) in Proteus 8.13 or later.
+2. Adjust the simulated sensor source **V3** and run the simulation. The main sheet has **two displays** for the stable and moving-average outputs. It uses different op-amps, counters, and display decoders from the breadboard, so its timing and outputs should be interpreted using the schematic.
+3. To inspect the circuit without Proteus, open the [schematic PDF](simulation/proteus_main/alii_main_schematic.pdf) or [SVG export](simulation/proteus_main/alii_main.svg).
+
+### LTspice · analog filter
+
+1. Open [filter_ac.cir](simulation/ltspice_filter/filter_ac.cir) for the gain curve or [filter_step.cir](simulation/ltspice_filter/filter_step.cir) for the step experiment.
+2. Run the netlist. Plot `V(out)` for the AC sweep. For the transient test, plot `V(vs)` and `V(out)` to compare the input and output.
+3. Open the SPICE Error Log for the `.meas` results.
+
+### Arduino Uno · filter measurement fixture
+
+1. Disconnect the LDR divider from the buffer input. Wire **D8 → 10 kΩ → midpoint → 10 kΩ → GND**, connect the midpoint to **LM358P pin 5**, and wire **LM358P pin 1 → A1**. Connect the Uno and ALII grounds.
+2. Upload [filter_square_wave_test.ino](hardware_test/filter_square_wave_test/filter_square_wave_test.ino) and open the serial interface at **115200 baud**. Commands `1` through `5` select **2, 10.2, 15.9, 50, and 100 Hz**, respectively. Send `r` to repeat a capture.
+3. Each capture sends 50 output samples over approximately 2.5 cycles, along with the nominal square-wave input reference.
+
+## Repository guide
+
+| Location | What you’ll find |
+| :-- | :-- |
+| [`report/`](report) | [PDF](report/ALII_Report.pdf) and [editable Word report](report/ALII_Report.docx) (14 pages). |
+| [`simulation/proteus_main/`](simulation/proteus_main) | Complete circuit project, schematic exports, netlist, and reusable clips. |
+| [`simulation/proteus_blocks/`](simulation/proteus_blocks) | Development sheets for the stability and averaging stages. |
+| [`simulation/ltspice_filter/`](simulation/ltspice_filter) | AC and transient filter test circuits. |
+| [`hardware_test/`](hardware_test) | Arduino filter test fixture and five frequency captures. |
+| [`docs/images/`](docs/images) | Breadboard photography, demo frames, block diagram, plots, and README animation. |
+
+The demonstration video (3 min, 48 MB) and report PDF are attached to the [latest release](https://github.com/madukamalruk/ALII-Discrete-DSP-System/releases/latest).
 
 ## Team
 
 | Member | Index | Main responsibility |
-|---|---|---|
-| Malruk G.M. | 240417B | Flash ADC and filter |
+| :-- | :-- | :-- |
+| Malruk G.M. | 240417B | Analog filter, flash ADC and real-time display |
 | Madusanka T.U.N. | 240409D | Stability output |
-| Munasinghe M.A.A.K. | 240440M | Block average |
+| Munasinghe M.A.A.K. | 240440M | Block-average output |
 | Madhusankha H.S. | 240401V | Moving average and clocks |
 | Nadil B.G.D. | 240446L | Moving average and clocks |
 
-All members took part in the design, the Proteus simulation, building and debugging the boards, and writing the report. The use of AI tools is described in Section 11 of the report.
+All five members contributed to the design, the Proteus simulation, building and debugging the boards, and writing the report. Section 11 of the report details individual contributions and the use of AI tools.
 
 Department of Electrical Engineering, University of Moratuwa, Sri Lanka.
 
