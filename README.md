@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="docs/images/alii-signal-path.gif" width="100%" alt="ALII signal path animation: sense ambient light, filter the voltage, encode a 3-bit level, and display four readings.">
-</p>
+
 
 # Advanced Light Intensity Indicator (ALII)
 
