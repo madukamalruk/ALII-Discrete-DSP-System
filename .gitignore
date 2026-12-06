@@ -1,49 +1,41 @@
-# ---- LaTeX build files ----
-*.aux
-*.log
-*.out
-*.toc
-*.lof
-*.lot
-*.fls
-*.fdb_latexmk
-*.synctex.gz
-*.synctex(busy)
-*.bbl
-*.blg
-*.nav
-*.snm
-*.vrb
-
-# ---- Python caches ----
-__pycache__/
-*.py[cod]
-.ipynb_checkpoints/
-
-# ---- Simulator temp / backups ----
+# ---- Proteus / LTspice temporary files ----
 *.workspace
 Project Backups/
 *.pdsbak
 *.bak
 *.tmp
 *.raw
-*.op.raw
+*.log
+*.net
 
-# ---- Editors ----
+# ---- LaTeX build files ----
+*.aux
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+
+# ---- Python caches ----
+__pycache__/
+*.py[cod]
+
+# ---- Large media (the demonstration video is submitted separately) ----
+*.mp4
+*.mov
+*.webm
+
+# ---- Office lock files ----
+~$*
+
+# ---- Editors and OS junk ----
 .vscode/
 .idea/
-*.swp
-*~
-
-# ---- OS junk ----
 Thumbs.db
 desktop.ini
 .DS_Store
 
-# ---- Secrets / local Claude settings ----
+# ---- Secrets and local Claude settings ----
 .env*
 !.env.example
 .claude/settings.local.json
-
-# ---- Keep LTspice run logs as verification evidence ----
-!simulations/ltspice/*.log

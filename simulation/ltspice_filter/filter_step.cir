@@ -1,0 +1,16 @@
+* LDR signal filter - light step 2 V to 3 V with 50 Hz and 100 Hz interference
+* Interference amplitudes are test values chosen for the simulation
+V1 vs a DC 2 PWL(0 2 0.4 2 0.401 3)
+V2 a  b SINE(0 0.2 50)
+V3 b  0 SINE(0 0.1 100)
+R31 vs  n1  100k
+R30 n1  inp 100k
+C6  n1  out 0.1u
+C8  inp 0   0.1u
+E1  out 0   inp out 100k
+R29 out 0   100k
+.tran 0 0.8 0 0.1m
+.meas tran ripple_pp pp V(out) from=0.7 to=0.8
+.meas tran in_pp pp V(vs) from=0.7 to=0.8
+.meas tran final avg V(out) from=0.7 to=0.8
+.end
