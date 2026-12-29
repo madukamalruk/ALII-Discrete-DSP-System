@@ -139,13 +139,13 @@ The demonstration video (3 min, 48 MB) and report PDF are attached to the [lates
 
 ## Team
 
-| Member | Index | Main responsibility |
-| :-- | :-- | :-- |
-| Malruk G.M. | 240417B | Analog filter, flash ADC and real-time display |
-| Madusanka T.U.N. | 240409D | Stability output |
-| Munasinghe M.A.A.K. | 240440M | Block-average output |
-| Madhusankha H.S. | 240401V | Moving average and clocks |
-| Nadil B.G.D. | 240446L | Moving average and clocks |
+| Member | Main responsibility |
+| :-- | :-- |
+| Malruk G.M. | Analog filter, flash ADC and real-time display |
+| Madusanka T.U.N. | Stability output |
+| Munasinghe M.A.A.K. | Block-average output |
+| Madhusankha H.S. | Moving average and clocks |
+| Nadil B.G.D. | Moving average and clocks |
 
 All five members contributed to the design, the Proteus simulation, building and debugging the boards, and writing the report. Section 11 of the report details individual contributions and the use of AI tools.
 
